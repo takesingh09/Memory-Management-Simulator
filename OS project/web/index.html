@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Ultimate OS Memory Simulator</title>
+    <!-- Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600;800&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet">
+    <!-- Chart.js for Stats -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+    <!-- Background Animated Shapes -->
+    <div class="blob blob-1"></div>
+    <div class="blob blob-2"></div>
+    <div class="blob blob-3"></div>
+
+    <div class="container">
+        <header class="glass-panel">
+            <h1>OS Memory <span>Simulator</span></h1>
+            <p>Advanced Real-Time Operating System Simulator. Please select your Architecture Mode below.</p>
+            
+            <!-- THE MASTER MODE TOGGLE -->
+            <div class="mode-toggle">
+                <button id="tabContiguous" class="tab-btn active-tab">Contiguous Allocation (RAM)</button>
+                <button id="tabPaging" class="tab-btn">Virtual Memory (Page Replacement)</button>
+            </div>
+        </header>
+
+        <!-- ============================================== -->
+        <!-- MODE 1: CONTIGUOUS ALLOCATION (FIRST/BEST FIT) -->
+        <!-- ============================================== -->
+        <main id="contiguousMode">
+            <!-- Left Sidebar Controls -->
+            <section class="controls glass-panel">
+                <h2>Process Spawner</h2>
+                
+                <div class="control-group">
+                    <label for="algoSelect">Allocation Algorithm</label>
+                    <select id="algoSelect">
+                        <option value="first">First-Fit Algorithm</option>
+                        <option value="best">Best-Fit Algorithm</option>
+                    </select>
+                </div>
+
+                <div class="control-action">
+                    <div class="input-wrapper">
+                        <label for="sizeInput">Size (KB)</label>
+                        <input type="number" id="sizeInput" placeholder="ex: 45" min="1" max="256">
+                    </div>
+                    <div class="input-wrapper">
+                        <label for="timeInput">Exec Time (s)</label>
+                        <input type="number" id="timeInput" placeholder="ex: 5 (optional)" min="1">
+                    </div>
+                </div>
+                
+                <button id="allocateBtn" class="primary-btn full-w">Spawn Process</button>
+
+                <hr>
+                
+                <div class="control-action">
+                    <div class="input-wrapper">
+                        <label for="pidInput">Kill PID Manually</label>
+                        <input type="number" id="pidInput" placeholder="PID">
+                    </div>
+                    <button id="deallocateBtn" class="secondary-btn">Kill</button>
+                </div>
+
+                <hr>
+
+                <!-- Wait Queue Panel -->
+                <div class="wait-queue-box">
+                    <h3>Waiting Queue</h3>
+                    <div id="waitQueueContainer" class="queue-list">
+                        <span class="empty-msg">Queue is empty</span>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Right Visualizer & Metrics -->
+            <section class="visualization-area">
+                <div class="top-row">
+                    <div class="stats glass-panel">
+                        <h2>System Metrics</h2>
+                        <ul>
+                            <li>Total Free Space: <span id="statFree" class="accent-green">256 KB</span></li>
+                            <li>Total Allocated: <span id="statAlloc" class="accent-purple">0 KB</span></li>
+                            <li title="Space wasted because allocations are aligned to 8KB frames!">Internal Fragmentation: <span id="statInternal" class="accent-red" style="font-weight:bold;">0 KB</span></li>
+                            <li title="Total free space available, but too fragmented to use!">External Fragmentation Status: <span id="statExternal" class="accent-blue">None</span></li>
+                        </ul>
+                    </div>
+
+                    <div class="actions glass-panel">
+                        <h2>System Commands</h2>
+                        <button id="compactBtn" class="magic-btn">✨ Compact Memory (Defragment)</button>
+                        <button id="statsBtn" class="stats-btn">📊 View Performance Stats</button>
+                    </div>
+                </div>
+
+                <!-- MAIN MEMORY TRACK -->
+                <div class="vis-board glass-panel">
+                    <div class="vis-header">
+                        <h2>Physical Memory (256 KB / Frames of 8KB)</h2>
+                        <div class="legend">
+                            <span class="legend-box free-box"></span> Free
+                            <span class="legend-box alloc-box"></span> Allocated
+                            <span class="legend-box int-frag-box"></span> Internal Frag
+                        </div>
+                    </div>
+                    
+                    <div class="memory-track" id="memoryTrack">
+                        <!-- Blocks injected here -->
+                    </div>
+                </div>
+            </section>
+        </main>
+
+
+        <!-- ============================================== -->
+        <!-- MODE 2: VIRTUAL MEMORY PAGE REPLACEMENT MODE   -->
+        <!-- ============================================== -->
+        <main id="pagingMode" style="display:none;">
+            <!-- Left Sidebar Controls -->
+            <section class="controls glass-panel">
+                <h2>Page Fault Simulator</h2>
+                
+                <div class="control-group">
+                    <label for="pageAlgoSelect">Replacement Algorithm</label>
+                    <select id="pageAlgoSelect">
+                        <option value="fifo">FIFO (First-In-First-Out)</option>
+                        <option value="lru">LRU (Least Recently Used)</option>
+                        <option value="optimal">Optimal (Belady's MIN)</option>
+                    </select>
+                </div>
+
+                <div class="control-group">
+                    <label for="frameCount">Number of Physical Frames</label>
+                    <input type="number" id="frameCount" value="4" min="1" max="10">
+                </div>
+
+                <div class="control-group">
+                    <label for="refString">Page Reference String (Comma Separated)</label>
+                    <input type="text" id="refString" value="7, 0, 1, 2, 0, 3, 0, 4, 2, 3, 0, 3, 2">
+                </div>
+                
+                <button id="loadPagingBtn" class="magic-btn full-w">Load Sequence</button>
+
+                <hr>
+                
+                <div class="control-action">
+                    <button id="stepPageBtn" class="primary-btn" disabled>▶ Step Next</button>
+                    <button id="autoPlayPageBtn" class="secondary-btn" disabled>⏩ Auto Play</button>
+                </div>
+            </section>
+
+            <!-- Right Visualizer & Metrics -->
+            <section class="visualization-area">
+                <div class="top-row" style="grid-template-columns: 1fr;">
+                    <div class="stats glass-panel">
+                        <h2>Paging Metrics</h2>
+                        <ul style="grid-template-columns: 1fr 1fr 1fr;">
+                            <li>Pages Remaining: <span id="statPagesLeft" class="accent-blue">0</span></li>
+                            <li>Page Hits (Fast): <span id="statPageHits" class="accent-green">0</span></li>
+                            <li>Page Faults (Slow): <span id="statPageFaults" class="accent-red">0</span></li>
+                        </ul>
+                    </div>
+                </div>
+
+                <!-- MAIN FRAME TRACK -->
+                <div class="vis-board glass-panel">
+                    <div class="vis-header">
+                        <h2>Physical RAM Frames</h2>
+                        <div>Target Page: <span id="targetPageDisplay" class="accent-purple" style="font-size:1.5rem; font-weight:bold;">--</span></div>
+                    </div>
+                    
+                    <!-- Physical Memory Slots -->
+                    <div class="frame-container" id="frameContainer">
+                        <!-- Frame boxes injected here -->
+                    </div>
+
+                    <h3 style="margin-top:2rem;">System History Tape</h3>
+                    <div class="history-tape" id="historyTape">
+                        <!-- History blocks injected here -->
+                    </div>
+                </div>
+            </section>
+        </main>
+    </div>
+
+    <!-- Chart Modal (For Contiguous Stats) -->
+    <div id="statsModal" class="modal">
+        <div class="modal-content glass-panel">
+            <span class="close" id="closeModal">&times;</span>
+            <h2>Algorithm Performance Report</h2>
+            <div class="chart-container">
+                <canvas id="performanceChart"></canvas>
+            </div>
+            <p style="margin-top:20px; font-size:14px; color:var(--text-secondary);">Graph maps the number of Page Faults / Fragmentation Failures between allocation algorithms.</p>
+        </div>
+    </div>
+
+    <script src="app.js"></script>
+</body>
+</html>
